@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MR X HUB - جاري تجهيز السكربت</title>
+    <style>
+        /* تصميم الخلفية والصفحة بالكامل */
+        body {
+            background-color: #0c0f1d; /* لون داكن فخم مائل للأزرق */
+            color: #ffffff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .container {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.03);
+            padding: 30px;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            max-width: 400px;
+            width: 100%;
+        }
+
+        /* تصميم دائرة الوقت الاحترافية */
+        .timer-circle {
+            position: relative;
+            width: 150h;
+            width: 150px;
+            height: 150px;
+            margin: 0 auto 25px auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .timer-circle svg {
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+        }
+
+        .timer-circle circle {
+            width: 100%;
+            height: 100%;
+            fill: none;
+            stroke-width: 8;
+            stroke-linecap: round;
+        }
+
+        /* الدائرة الخلفية الرمادية */
+        .circle-bg {
+            stroke: rgba(255, 255, 255, 0.1);
+        }
+
+        /* الدائرة الأمامية المتحركة باللون البنفسجي والذهبي */
+        .circle-progress {
+            stroke: #8a2be2; /* بنفسجي MR X */
+            stroke-dasharray: 440;
+            stroke-dashoffset: 0;
+            transition: stroke-dashoffset 1s linear, stroke 0.5s ease;
+        }
+
+        .time-number {
+            position: absolute;
+            font-size: 42px;
+            font-weight: bold;
+            color: #ffffff;
+        }
+
+        /* النصوص الإرشادية */
+        .instruction-text {
+            font-size: 16px;
+            color: #b0b5c6;
+            margin-bottom: 10px;
+            line-height: 1.6;
+        }
+
+        .step-counter {
+            font-size: 14px;
+            color: #8a2be2;
+            font-weight: bold;
+            margin-bottom: 25px;
+            background: rgba(138, 67, 226, 0.15);
+            padding: 5px 12px;
+            border-radius: 20px;
+            display: inline-block;
+        }
+
+        /* تصميم الزر (رصاصي ثم أصفر) */
+        .action-button {
+            width: 100%;
+            padding: 15px;
+            font-size: 18px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: not-allowed;
+            background-color: #555555; /* رصاصي افتراضي */
+            color: #aaaaaa;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        /* الستايل عندما يصبح الزر جاهزاً باللون الأصفر */
+        .action-button.ready {
+            background-color: #ffd700; /* أصفر فلاش */
+            color: #000000;
+            cursor: pointer;
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.4);
+        }
+
+        .action-button.ready:hover {
+            transform: scale(1.02);
+            background-color: #ffea00;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- دائرة الوقت -->
+        <div class="timer-circle">
+            <svg>
+                <circle class="circle-bg" cx="75" cy="75" r="70"></circle>
+                <circle class="circle-progress" id="progress" cx="75" cy="75" r="70"></circle>
+            </svg>
+            <div class="time-number" id="countdown-number">10</div>
+        </div>
+
+        <!-- النصوص والعداد -->
+        <div class="instruction-text">أنت بحاجة للانتظار والنزول للأسفل حتى ينتهي الوقت تماماً للحصول على الرابط.</div>
+        <div class="step-counter" id="step-text">الخطوة: 1 من 3</div>
+
+        <!-- الزر المتغير -->
+        <button class="action-button" id="action-btn" disabled>الرجاء الانتظار...</button>
+    </div>
+
+    <script>
+        let currentStep = 1;
+        const totalSteps = 3;
+        const totalSeconds = 10;
+        let timeRemaining = totalSeconds;
+        let timerInterval;
+
+        const countdownNumber = document.getElementById('countdown-number');
+        const progressBar = document.getElementById('progress');
+        const actionBtn = document.getElementById('action-btn');
+        const stepText = document.getElementById('step-text');
+
+        // محيط الدائرة البرمجية = 2 * math.pi * r (2 * 3.1415 * 70 = 440)
+        const circleCircumference = 440; 
+
+        function startTimer() {
+            // إعادة ضبط خصائص الزر والدائرة في كل خطوة جديدة
+            timeRemaining = totalSeconds;
+            countdownNumber.innerText = timeRemaining;
+            progressBar.style.strokeDashoffset = 0;
+            progressBar.style.stroke = "#8a2be2"; // يرجع بنفسجي
+            
+            actionBtn.innerText = "الرجاء الانتظار...";
+            actionBtn.classList.remove('ready');
+            actionBtn.disabled = true;
+            actionBtn.style.cursor = "not-allowed";
+
+            stepText.innerText = `الخطوة: ${currentStep} من ${totalSteps}`;
+
+            // تشغيل العداد التنازلي كل ثانية
+            timerInterval = setInterval(() => {
+                timeRemaining--;
+                countdownNumber.innerText = timeRemaining;
+
+                // تحريك الدائرة البرمجية مع الوقت
+                let offset = circleCircumference - (circleCircumference * timeRemaining / totalSeconds);
+                progressBar.style.strokeDashoffset = offset;
+
+                if (timeRemaining <= 0) {
+                    clearInterval(timerInterval);
+                    makeButtonReady();
+                }
+            }, 1000);
+        }
+
+        // عندما ينتهي الوقت ويصبح الزر أصفر
+        function makeButtonReady() {
+            progressBar.style.stroke = "#ffd700"; // الدائرة تتحول للأصفر
+            actionBtn.classList.add('ready');
+            actionBtn.disabled = false;
+            actionBtn.style.cursor = "pointer";
+
+            if (currentStep < totalSteps) {
+                actionBtn.innerText = "الانتقال للخطوة التالية ➡️";
+            } else {
+                actionBtn.innerText = "اضغط للحصول على السكربت 🔥";
+            }
+        }
+
+        // عند الضغط على الزر الأصفر
+        actionBtn.addEventListener('click', () => {
+            if (actionBtn.classList.contains('ready')) {
+                if (currentStep < totalSteps) {
+                    currentStep++;
+                    startTimer(); // إعادة تشغيل العداد للمرة التالية
+                } else {
+                    // المرة الثالثة والأخيرة: تحويل المستخدم للرابط مباشرة
+                    window.location.href = "https://pastefy.app/3zjIE5vU";
+                }
+            }
+        });
+
+        // تشغيل العداد لأول مرة عند فتح الموقع
+        window.onload = startTimer;
+    </script>
+
+</body>
+</html>
+
